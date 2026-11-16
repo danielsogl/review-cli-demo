@@ -25,6 +25,17 @@ describe('books', () => {
     expect(books[0].title).toBe('Die Räuber');
   });
 
+  it('sucht nach Titel und Autor', async () => {
+    const byAuthor = await (await app.request('/books?q=Schiller')).json();
+    expect(byAuthor).toHaveLength(2);
+    const byTitle = await (await app.request('/books?q=Faust')).json();
+    expect(byTitle[0].author).toBe('Johann Wolfgang von Goethe');
+  });
+
+  it('liefert eine leere Liste ohne Treffer', async () => {
+    expect(await (await app.request('/books?q=Kafka')).json()).toEqual([]);
+  });
+
   it('liefert 404 für unbekannte Bücher', async () => {
     expect((await app.request('/books/999')).status).toBe(404);
   });
