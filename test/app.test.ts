@@ -60,7 +60,18 @@ describe('loans', () => {
 
   it('listet aktive Ausleihen eines Mitglieds', async () => {
     await post('/loans', { bookId: 1, memberId: 1 });
-    const loans = await (await app.request('/members/1/loans')).json();
-    expect(loans).toHaveLength(1);
+    const result = await (await app.request('/members/1/loans')).json();
+    expect(result.items).toHaveLength(1);
+  });
+
+  it('blättert durch aktive Ausleihen', async () => {
+    for (const bookId of [1, 2, 3]) await post('/loans', { bookId, memberId: 1 });
+    const first = await (await app.request('/members/1/loans?page=0&pageSize=2')).json();
+    expect(first.items).toHaveLength(2);
+    expect(first.page).toBe(0);
+  });
+
+  it('lehnt ungültige Seitengrößen ab', async () => {
+    expect((await app.request('/members/1/loans?pageSize=0')).status).toBe(400);
   });
 });

@@ -17,6 +17,11 @@ const loanInput = z.object({
 
 const idParam = z.coerce.number().int().positive();
 
+const pageQuery = z.object({
+  page: z.coerce.number().int().min(0).default(0),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export function createApp(db: Db) {
   const app = new Hono();
 
@@ -39,9 +44,10 @@ export function createApp(db: Db) {
 
   app.post('/loans/:id/return', (c) => c.json(returnLoan(db, idParam.parse(c.req.param('id')))));
 
-  app.get('/members/:id/loans', (c) =>
-    c.json(activeLoansOfMember(db, idParam.parse(c.req.param('id')))),
-  );
+  app.get('/members/:id/loans', (c) => {
+    const { page, pageSize } = pageQuery.parse(c.req.query());
+    return c.json(activeLoansOfMember(db, idParam.parse(c.req.param('id')), page, pageSize));
+  });
 
   app.onError((err, c) => {
     if (err instanceof z.ZodError) return c.json({ error: 'Ungültige Eingabe', issues: err.issues }, 400);

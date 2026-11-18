@@ -50,8 +50,21 @@ export function getLoan(db: Db, id: number): Loan | undefined {
   return db.prepare('SELECT * FROM loans WHERE id = ?').get(id) as Loan | undefined;
 }
 
-export function activeLoansOfMember(db: Db, memberId: number): Loan[] {
-  return db
-    .prepare('SELECT * FROM loans WHERE member_id = ? AND returned_at IS NULL ORDER BY due_at')
-    .all(memberId) as Loan[];
+export type Page<T> = { items: T[]; page: number; pageSize: number; totalPages: number };
+
+export function activeLoansOfMember(
+  db: Db,
+  memberId: number,
+  page = 0,
+  pageSize = 20,
+): Page<Loan> {
+  const { n } = db
+    .prepare('SELECT COUNT(*) AS n FROM loans WHERE member_id = ? AND returned_at IS NULL')
+    .get(memberId) as { n: number };
+  const items = db
+    .prepare(
+      'SELECT * FROM loans WHERE member_id = ? AND returned_at IS NULL ORDER BY due_at LIMIT ? OFFSET ?',
+    )
+    .all(memberId, pageSize, page * pageSize) as Loan[];
+  return { items, page, pageSize, totalPages: Math.floor(n / pageSize) };
 }
