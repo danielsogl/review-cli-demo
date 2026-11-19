@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Loan } from '../src/loans.ts';
 import { createApp } from '../src/app.ts';
 import { openDb, seed } from '../src/db.ts';
 
@@ -46,6 +47,21 @@ describe('loans', () => {
 
     const returned = await (await post(`/loans/${loan.id}/return`, {})).json();
     expect(returned.returned_at).not.toBeNull();
+  });
+
+  it('benachrichtigt über neue Ausleihen', async () => {
+    const db = openDb(':memory:');
+    seed(db);
+    const sent: Loan[] = [];
+    const appWithSpy = createApp(db, { loanCreated: async (loan) => void sent.push(loan) });
+
+    await appWithSpy.request('/loans', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ bookId: 1, memberId: 1 }),
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0].book_id).toBe(1);
   });
 
   it('verhindert doppelte Ausleihe desselben Buchs', async () => {

@@ -3,4 +3,5 @@ export const config = {
   dbPath: process.env.DB_PATH ?? ':memory:',
   maxActiveLoans: 3,
   loanDays: 28,
+  mailServiceUrl: process.env.MAIL_SERVICE_URL,
 };

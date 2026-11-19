@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createBook, getBook, listBooks } from './books.ts';
 import type { Db } from './db.ts';
 import { activeLoansOfMember, createLoan, LoanError, returnLoan } from './loans.ts';
+import { consoleNotifier, type Notifier } from './notifier.ts';
 
 const bookInput = z.object({
   isbn: z.string().regex(/^\d{13}$/),
@@ -17,7 +18,7 @@ const loanInput = z.object({
 
 const idParam = z.coerce.number().int().positive();
 
-export function createApp(db: Db) {
+export function createApp(db: Db, notifier: Notifier = consoleNotifier) {
   const app = new Hono();
 
   app.get('/books', (c) => c.json(listBooks(db)));
@@ -34,7 +35,9 @@ export function createApp(db: Db) {
 
   app.post('/loans', async (c) => {
     const { bookId, memberId } = loanInput.parse(await c.req.json());
-    return c.json(createLoan(db, bookId, memberId), 201);
+    const loan = createLoan(db, bookId, memberId);
+    notifier.loanCreated(loan);
+    return c.json(loan, 201);
   });
 
   app.post('/loans/:id/return', (c) => c.json(returnLoan(db, idParam.parse(c.req.param('id')))));
