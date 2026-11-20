@@ -17,6 +17,21 @@ const post = (path: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
+describe('health', () => {
+  it('meldet ok, solange die Datenbank erreichbar ist', async () => {
+    const res = await app.request('/health');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'ok' });
+  });
+
+  it('meldet 500, wenn die Datenbank nicht erreichbar ist', async () => {
+    const db = openDb(':memory:');
+    db.close();
+    const res = await createApp(db).request('/health');
+    expect(res.status).toBe(500);
+  });
+});
+
 describe('books', () => {
   it('listet alle Bücher nach Titel', async () => {
     const res = await app.request('/books');

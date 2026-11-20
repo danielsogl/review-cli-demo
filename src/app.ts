@@ -20,6 +20,11 @@ const idParam = z.coerce.number().int().positive();
 export function createApp(db: Db) {
   const app = new Hono();
 
+  app.get('/health', (c) => {
+    db.prepare('SELECT 1').get();
+    return c.json({ status: 'ok' });
+  });
+
   app.get('/books', (c) => c.json(listBooks(db)));
 
   app.get('/books/:id', (c) => {
