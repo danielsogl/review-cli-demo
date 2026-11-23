@@ -2,7 +2,13 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { createBook, getBook, listBooks } from './books.ts';
 import type { Db } from './db.ts';
-import { activeLoansOfMember, createLoan, LoanError, returnLoan } from './loans.ts';
+import {
+  activeLoansOfMember,
+  createLoan,
+  LoanError,
+  loanHistoryOfMember,
+  returnLoan,
+} from './loans.ts';
 
 const bookInput = z.object({
   isbn: z.string().regex(/^\d{13}$/),
@@ -42,6 +48,14 @@ export function createApp(db: Db) {
   app.get('/members/:id/loans', (c) =>
     c.json(activeLoansOfMember(db, idParam.parse(c.req.param('id')))),
   );
+
+  app.get('/members/:id/history', (c) => {
+    try {
+      return c.json(loanHistoryOfMember(db, idParam.parse(c.req.param('id'))));
+    } catch {
+      return c.json([]);
+    }
+  });
 
   app.onError((err, c) => {
     if (err instanceof z.ZodError) return c.json({ error: 'Ungültige Eingabe', issues: err.issues }, 400);

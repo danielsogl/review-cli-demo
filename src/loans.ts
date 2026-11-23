@@ -50,6 +50,12 @@ export function getLoan(db: Db, id: number): Loan | undefined {
   return db.prepare('SELECT * FROM loans WHERE id = ?').get(id) as Loan | undefined;
 }
 
+export function loanHistoryOfMember(db: Db, memberId: number): Loan[] {
+  return db
+    .prepare('SELECT * FROM loans WHERE member_id = ? ORDER BY loaned_at DESC')
+    .all(memberId) as Loan[];
+}
+
 export function activeLoansOfMember(db: Db, memberId: number): Loan[] {
   return db
     .prepare('SELECT * FROM loans WHERE member_id = ? AND returned_at IS NULL ORDER BY due_at')

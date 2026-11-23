@@ -58,6 +58,19 @@ describe('loans', () => {
     expect((await post('/loans', { bookId: 4, memberId: 1 })).status).toBe(409);
   });
 
+  it('zeigt die Ausleihhistorie inklusive Rückgaben', async () => {
+    const loan = await (await post('/loans', { bookId: 1, memberId: 1 })).json();
+    await post(`/loans/${loan.id}/return`, {});
+    await post('/loans', { bookId: 2, memberId: 1 });
+
+    const history = await (await app.request('/members/1/history')).json();
+    expect(history).toHaveLength(2);
+  });
+
+  it('liefert eine leere Historie für Mitglieder ohne Ausleihen', async () => {
+    expect(await (await app.request('/members/2/history')).json()).toEqual([]);
+  });
+
   it('listet aktive Ausleihen eines Mitglieds', async () => {
     await post('/loans', { bookId: 1, memberId: 1 });
     const loans = await (await app.request('/members/1/loans')).json();
