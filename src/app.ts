@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { createBook, getBook, listBooks } from './books.ts';
 import type { Db } from './db.ts';
+import { fetchMetadata } from './metadata.ts';
 import { activeLoansOfMember, createLoan, LoanError, returnLoan } from './loans.ts';
 
 const bookInput = z.object({
@@ -30,6 +31,13 @@ export function createApp(db: Db) {
   app.post('/books', async (c) => {
     const input = bookInput.parse(await c.req.json());
     return c.json(createBook(db, input), 201);
+  });
+
+  app.post('/books/import', async (c) => {
+    const { isbn } = bookInput.pick({ isbn: true }).parse(await c.req.json());
+    const metadata = await fetchMetadata(isbn);
+    if (!metadata) return c.json({ error: 'ISBN unbekannt' }, 404);
+    return c.json(createBook(db, { isbn, ...metadata }), 201);
   });
 
   app.post('/loans', async (c) => {

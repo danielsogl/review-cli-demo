@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { openDb, seed } from '../src/db.ts';
 
@@ -36,6 +36,24 @@ describe('books', () => {
 
   it('lehnt ungültige Eingaben ab', async () => {
     expect((await post('/books', { isbn: 'abc', title: '', author: 'x' })).status).toBe(400);
+  });
+});
+
+describe('isbn import', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('legt ein Buch aus den Metadaten an', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ title: 'Der Prozess', author: 'Franz Kafka' }),
+    );
+    const res = await post('/books/import', { isbn: '9783150099784' });
+    expect(res.status).toBe(201);
+    expect((await res.json()).author).toBe('Franz Kafka');
+  });
+
+  it('liefert 404 für unbekannte ISBNs', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+    expect((await post('/books/import', { isbn: '9783150099784' })).status).toBe(404);
   });
 });
 
