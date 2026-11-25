@@ -7,11 +7,11 @@ export type Book = {
   author: string;
 };
 
-export function listBooks(db: Db): Book[] {
+export function findAllBooks(db: Db): Book[] {
   return db.prepare('SELECT id, isbn, title, author FROM books ORDER BY title').all() as Book[];
 }
 
-export function getBook(db: Db, id: number): Book | undefined {
+export function findBookById(db: Db, id: number): Book | undefined {
   return db.prepare('SELECT id, isbn, title, author FROM books WHERE id = ?').get(id) as
     | Book
     | undefined;

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { createBook, getBook, listBooks } from './books.ts';
+import { createBook, findAllBooks, findBookById } from './books.ts';
 import type { Db } from './db.ts';
 import { activeLoansOfMember, createLoan, LoanError, returnLoan } from './loans.ts';
 
@@ -20,10 +20,10 @@ const idParam = z.coerce.number().int().positive();
 export function createApp(db: Db) {
   const app = new Hono();
 
-  app.get('/books', (c) => c.json(listBooks(db)));
+  app.get('/books', (c) => c.json(findAllBooks(db)));
 
   app.get('/books/:id', (c) => {
-    const book = getBook(db, idParam.parse(c.req.param('id')));
+    const book = findBookById(db, idParam.parse(c.req.param('id')));
     return book ? c.json(book) : c.json({ error: 'Buch nicht gefunden' }, 404);
   });
 
