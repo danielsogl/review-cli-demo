@@ -8,6 +8,7 @@ export type Loan = {
   loaned_at: string;
   due_at: string;
   returned_at: string | null;
+  fee: number | null;
 };
 
 export class LoanError extends Error {}
@@ -42,8 +43,18 @@ export function returnLoan(db: Db, loanId: number, now = new Date()): Loan {
   if (!loan) throw new LoanError('Ausleihe nicht gefunden');
   if (loan.returned_at) throw new LoanError('Ausleihe ist bereits zurückgegeben');
 
-  db.prepare('UPDATE loans SET returned_at = ? WHERE id = ?').run(now.toISOString(), loanId);
+  const fee = overdueFee(loan.due_at, now);
+  db.prepare('UPDATE loans SET returned_at = ?, fee = ? WHERE id = ?').run(
+    now.toISOString(),
+    fee,
+    loanId,
+  );
   return getLoan(db, loanId)!;
+}
+
+export function overdueFee(dueAt: string, now: Date): number {
+  const daysOverdue = Math.ceil((now.getTime() - new Date(dueAt).getTime()) / 86_400_000);
+  return daysOverdue > 0 ? daysOverdue * config.feePerDayEuro : 0;
 }
 
 export function getLoan(db: Db, id: number): Loan | undefined {

@@ -21,7 +21,8 @@ export function openDb(path: string): Db {
       member_id   INTEGER NOT NULL REFERENCES members(id),
       loaned_at   TEXT NOT NULL,
       due_at      TEXT NOT NULL,
-      returned_at TEXT
+      returned_at TEXT,
+      fee         REAL
     );
   `);
   return db;

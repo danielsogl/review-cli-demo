@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { openDb, seed } from '../src/db.ts';
+import { overdueFee } from '../src/loans.ts';
 
 let app: ReturnType<typeof createApp>;
 
@@ -46,6 +47,19 @@ describe('loans', () => {
 
     const returned = await (await post(`/loans/${loan.id}/return`, {})).json();
     expect(returned.returned_at).not.toBeNull();
+  });
+
+  it('berechnet keine Gebühr bei pünktlicher Rückgabe', async () => {
+    const loan = await (await post('/loans', { bookId: 1, memberId: 1 })).json();
+    const returned = await (await post(`/loans/${loan.id}/return`, {})).json();
+    expect(returned.fee).toBe(0);
+  });
+
+  it('berechnet Mahngebühren pro angefangenem Tag', () => {
+    const due = '2026-11-01T10:00:00.000Z';
+    expect(overdueFee(due, new Date('2026-11-01T09:00:00.000Z'))).toBe(0);
+    expect(overdueFee(due, new Date('2026-11-02T10:00:00.000Z'))).toBe(0.3);
+    expect(overdueFee(due, new Date('2026-11-05T10:00:00.000Z'))).toBeCloseTo(1.2);
   });
 
   it('verhindert doppelte Ausleihe desselben Buchs', async () => {

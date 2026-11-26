@@ -3,4 +3,5 @@ export const config = {
   dbPath: process.env.DB_PATH ?? ':memory:',
   maxActiveLoans: 3,
   loanDays: 28,
+  feePerDayEuro: 0.3,
 };
