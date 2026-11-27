@@ -2,10 +2,11 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { createBook, getBook, listBooks } from './books.ts';
 import type { Db } from './db.ts';
+import { isValidIsbn13 } from './isbn.ts';
 import { activeLoansOfMember, createLoan, LoanError, returnLoan } from './loans.ts';
 
 const bookInput = z.object({
-  isbn: z.string().regex(/^\d{13}$/),
+  isbn: z.string().refine(isValidIsbn13, 'Ungültige ISBN-13'),
   title: z.string().min(1),
   author: z.string().min(1),
 });

@@ -34,6 +34,11 @@ describe('books', () => {
     expect(res.status).toBe(201);
   });
 
+  it('lehnt ISBNs mit falscher Prüfziffer ab', async () => {
+    const res = await post('/books', { isbn: '9783150187781', title: 'Effi Briest', author: 'Theodor Fontane' });
+    expect(res.status).toBe(400);
+  });
+
   it('lehnt ungültige Eingaben ab', async () => {
     expect((await post('/books', { isbn: 'abc', title: '', author: 'x' })).status).toBe(400);
   });
